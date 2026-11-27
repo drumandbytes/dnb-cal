@@ -16,10 +16,7 @@ open -g -n -a DnbCal --args 2026-10-29 2026-11-12 /tmp/events.tsv
 ```
 
 The arguments are the first day, the last day (both included) and the output file.
-The first run asks for Calendar access for **DnbCal** (System Settings → Privacy &
-Security → Calendars). The output file is written in one step (temp file + rename), so
-it either doesn't exist yet or is complete. `open -W` can't reliably wait for an app
-that exits this quickly, so wait for the file instead.
+The first run asks for Calendar access (System Settings → Privacy & Security → Calendars). The file is written atomically (temp file + rename), so it either doesn't exist yet or is complete. `open -W` can't reliably wait for an app that exits this quickly, so poll for the file.
 
 One line per event, ordered by start, tab-separated:
 
@@ -41,19 +38,11 @@ hs.task.new("/usr/bin/open", nil, { "-g", "-n", "-a", "DnbCal", "--args", "2026-
 
 ## Why an app
 
-A command-line tool run by Hammerspoon (or SketchyBar, launchd, …) counts as that
-program for macOS's privacy checks, so it needs *that* program to hold the permission,
-and Hammerspoon can't be given Calendar access (it doesn't declare a calendar usage
-description, so it never appears in the list). Started through `open`, DnbCal is its own
-app: it asks for access once under its own name and keeps it. Under the hood it's
-EventKit (`requestFullAccessToEvents`) and about 30 lines of code.
+A command-line tool started by Hammerspoon counts as Hammerspoon for macOS's privacy checks, and Hammerspoon can't hold Calendar access (it declares no calendar usage description, so it never appears in the list). Started through `open`, DnbCal is its own app: it asks once under its own name and keeps the permission. It uses EventKit (`requestFullAccessToEvents`) in about 30 lines.
 
 ## A note on signing
 
-Ad-hoc signed, not notarized (a paid Apple Developer Program membership is the only
-way to change that). A Homebrew cask install goes through the normal one-time
-Gatekeeper approval, and because the signature changes with every release, macOS may ask
-for Calendar access again after an upgrade.
+DnbCal is ad-hoc signed and not notarized, which would need a paid Apple Developer Program membership. A Homebrew cask install goes through the normal one-time Gatekeeper approval. The signature changes with every release, so macOS may ask for Calendar access again after an upgrade.
 
 ## Build
 
